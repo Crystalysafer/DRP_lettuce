@@ -1,0 +1,4 @@
+sample_id,cultivar,plant_id,date,split,stage,image_path
+BDWY__BDWY_11_3-15,BDWY,11,3-15,test,D19,images/BDWY_11_3-15.png
+D135_6_2__D135_6_2_10_3-30,D135_6_2,10,3-30,test,D34,images/D135_6_2_10_3-30.png
+E6__E6_11_4-9,E6,11,4-9,test,D44,images/E6_11_4-9.png
