@@ -36,11 +36,21 @@ Both commands also accept `--images path/to/plant.png`. For a collection, use a 
 
 The model exports PC1–PC10 from its 256-dimensional cultivar projection using the saved study PCA mean and loadings. It also returns the predicted cultivar and imaging stage. The TIP output includes foreground area (pixels²), contour perimeter (pixels), solidity (foreground area divided by the convex hull area), circularity, mean green intensity, and the ratio of mean red to mean green intensity.
 
+## Download the full image collection
+
+All 14,994 segmented 1000 × 1000 PNGs are available in the [Lettuce DRP Images dataset](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce_images). Their filenames use the imaging stage, for example `BDWY_10_D19.png`. Use the dataset's `sample_manifest.csv` for those paths. Its sample IDs match those in this repository's archived phenotype tables.
+
+```sh
+python -m pip install huggingface_hub
+hf download Crystalysafer/DRP_lettuce_images --repo-type dataset --local-dir data/lettuce_images
+python -m drp tips --manifest data/lettuce_images/sample_manifest.csv --image-root data/lettuce_images/images --out output/full_tips.csv
+```
+
 ## Reuse the archived study phenotypes
 
 | File | Contents |
 | --- | --- |
-| `study/sample_manifest.csv` | 14,994 accepted images with cultivar, plant identifier, imaging date, and plant-level train/validation/test assignment. Paths are relative to the segmented image collection. |
+| `study/sample_manifest.csv` | 14,994 accepted images with cultivar, plant identifier, imaging date, and plant-level train/validation/test assignment. Paths use the original study filenames. |
 | `study/drp_scores.csv` | Image-level PC1–PC10 used in the study analyses. |
 | `study/tip_scores.csv` | Six TIPs calculated on the segmented 1000 × 1000 images. |
 
@@ -68,7 +78,7 @@ This command matches phenotype rows to FAM order, calculates the centered relate
 The training command takes the image manifest with a `split` column containing `train`, `val`, or `test`. Keep all dates of a plant in one partition. The full image collection is required for a full study training run. Random crop, rotation, and horizontal flip are applied during training. The date loss weight is 0.5 and the cross-correlation penalty weight is 0.001. Training saves the weights with the best validation cultivar accuracy and the corresponding cultivar class map.
 
 ```sh
-python -m drp train --manifest study/sample_manifest.csv --image-root path/to/segmented_images --out-dir runs/swin_t
+python -m drp train --manifest data/lettuce_images/sample_manifest.csv --image-root data/lettuce_images/images --out-dir runs/swin_t
 ```
 
 To extract DRPs from a newly trained model, fit a matching PCA basis on a manifest containing only training images. Reuse the same basis for validation, test, and subsequent image collections.
