@@ -1,0 +1,20 @@
+{
+  "samples": 141,
+  "d44_samples": 136,
+  "snps": 2596735,
+  "files": {
+    "lettuce_drp_qc_141.vcf.gz": "2dc454d791e9259b3c29cef607a5ea97e2cbb57dadd92e76255ef916cd7ad540",
+    "sample_mapping.csv": "29c30dbcb8f00542a5e194ac39599445690481a7fd883529669171c812e40f5c",
+    "study_allele_order.tsv.gz": "45b17b09c52b284d43ae0286cfc2fb812220edc733c8b14e65623361babd9e09"
+  },
+  "panels": {
+    "full141": {
+      "bed": "e5a48143e1695926764eb2331bd1b9fef5f0f5aaa14cfeb71e7fe59724c28ca7",
+      "bim": "561efa31c981c248cf0cb506852dda20ccef4561a3ebc6f0c994a3e02eddc478"
+    },
+    "last136": {
+      "bed": "b8298125a5aa0330945110b235715a44be6c99b340069c682bd782cbe269d0d3",
+      "bim": "f9f2e9e6271b0723e26a6097d5b473b7836c951e3b55537f9e5383828a46e5aa"
+    }
+  }
+}

@@ -3,14 +3,15 @@
 import argparse
 import json
 from pathlib import Path
+from subprocess import CalledProcessError
 
 import numpy as np
 
-from .images import KEY, STAGES, TRAITS, compute_tips, input_image, manifest_rows, read_csv, read_rgb, write_csv
+from .images import STAGES, compute_tips, input_image, manifest_rows, read_csv, read_rgb, write_csv
+from .phenotypes import PCS, write_cultivar_tables
 
 
 ROOT = Path(__file__).resolve().parent.parent
-PCS = tuple(f"PC{i}" for i in range(1, 11))
 WEIGHTS = ROOT / "models/lettuce_drp_swin_t.safetensors"
 CLASSES = ROOT / "models/cultivar_classes.csv"
 PCA = ROOT / "models/drp_pca_projection.npz"
@@ -118,23 +119,7 @@ def extract_tips(args):
 
 
 def aggregate_phenotypes(args):
-    import pandas as pd
-
-    source = pd.read_csv(args.input, dtype={field: str for field in KEY})
-    columns = [field for field in PCS + TRAITS if field in source]
-    if not columns or source.empty or source[list(KEY)].isna().any().any() or source.duplicated(list(KEY)).any():
-        raise ValueError("Expected numeric phenotypes and unique cultivar, plant_id, date rows")
-    if not source.date.isin(STAGES).all():
-        raise ValueError(f"Date must be one of {', '.join(STAGES)}")
-    source[columns] = source[columns].apply(pd.to_numeric)
-    if not np.isfinite(source[columns].to_numpy()).all():
-        raise ValueError("Phenotype columns contain non-finite values")
-    args.out_dir.mkdir(parents=True, exist_ok=False)
-    plant = source.groupby(["cultivar", "plant_id"], sort=True)[columns].mean()
-    overall = plant.groupby("cultivar")[columns].mean()
-    overall.to_csv(args.out_dir / "all.csv")
-    for date, rows in source.groupby("date"):
-        rows.groupby("cultivar", sort=True)[columns].mean().to_csv(args.out_dir / f"{STAGES[date]}.csv")
+    write_cultivar_tables(args.input, args.out_dir)
 
 
 def add_images(parser):
@@ -154,6 +139,7 @@ def positive_int(value):
 
 def main():
     from .gwas import add_gwas_command
+    from .gwas_workflow import add_study_gwas_command
     from .train import add_train_command
     from .verify import verify
 
@@ -186,11 +172,12 @@ def main():
     reduction.add_argument("--out-dir", required=True, type=Path)
     reduction.set_defaults(function=aggregate_phenotypes)
     add_gwas_command(commands)
+    add_study_gwas_command(commands, positive_int)
     add_train_command(commands, positive_int)
     args = parser.parse_args()
     try:
         args.function(args)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, CalledProcessError) as error:
         parser.exit(2, f"error: {error}\n")
 
 

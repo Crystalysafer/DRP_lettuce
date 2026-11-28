@@ -42,7 +42,7 @@ The image collection contains 14,994 accepted segmented PNGs from D19 to D44. Fi
 
 ```sh
 python -m pip install huggingface_hub
-hf download Crystalysafer/DRP_lettuce_images --repo-type dataset --local-dir data/lettuce_images
+hf download Crystalysafer/DRP_lettuce_images --repo-type dataset --include "images/**" --include "sample_manifest.csv" --local-dir data/lettuce_images
 python -m drp extract-drps --manifest study/image_manifest.csv --image-root data/lettuce_images/images --split test --out output/test_drps.csv
 python -m drp evaluate-model --input output/test_drps.csv --out output/test_classification_metrics.json
 ```
@@ -66,15 +66,24 @@ python -m drp aggregate-phenotypes --input study/image_level_tips.csv --out-dir 
 
 Each command expects a new output file or directory.
 
-## 5. Run GWAS with a genotype panel
+## 5. Reproduce the study GWAS
 
-Install GEMMA and PLINK 1.9 and supply a quality-controlled PLINK binary panel (`.bed`, `.bim`, and `.fam`). The FAM IID must match the cultivar identifier in the phenotype table. Reproducing the study GWAS requires the corresponding cultivar cohort and SNP set as additional inputs. The study used 141 genotyped cultivars overall and 136 at D44.
+Use a Linux environment, including WSL, with GEMMA 0.98.4 and PLINK 1.9 on the command path. Download the [genotype files](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce_images/tree/main/genotypes) with the Hugging Face CLI from step 3. The genotype download contains the QC VCF, its CSI index, the cultivar map, and the study allele order.
 
 ```sh
-python -m drp run-gwas --input output/cultivar_drps/all.csv --trait PC1 --bfile path/to/genotypes --out-dir output/gwas_pc1
+hf download Crystalysafer/DRP_lettuce_images --repo-type dataset --include "genotypes/*" --local-dir data/lettuce_genotypes
+python -m drp run-study-gwas --out-dir output/study_gwas --workers 4
 ```
 
-This command matches phenotype rows to FAM order, calculates the centered relatedness matrix with GEMMA, runs a univariate linear mixed model, and reports Wald P values. The output includes the association table and the suggestive and Bonferroni thresholds based on the number of tested SNPs. Use the stage-specific aggregate tables for stage-specific analyses.
+The workflow verifies the downloaded files, converts the VCF to PLINK, and reproduces the archived genotype files for the 141-cultivar and D44 136-cultivar cohorts. The VCF already contains the study's 2,596,735 QC SNPs. The workflow joins the archived DRP and TIP tables to the genotype IIDs, calculates both centered relatedness matrices with GEMMA, and tests the ten pooled DRPs and stage-specific PC1, Area, and Solidity at all six dates. This produces 28 association tables. GEMMA applies its own marker eligibility rules during matrix construction and testing.
+
+`output/study_gwas/summary.csv` reports the number of cultivars and Wald tests for each job, along with the suggestive and Bonferroni thresholds and hit counts. Each association directory contains the aligned phenotypes, accession order, full GEMMA results, suggestive hits, and log. The full run writes several GB. Use `--prepare-only` with a fresh output directory to verify inputs and build both matrices before launching association tests. Use `--genotype-dir` to point to a different download location and `--gemma` or `--plink` for executables outside the command path.
+
+To run a single custom GWAS, provide a cultivar-level phenotype table and a QC VCF or PLINK binary panel. The sample IDs must match the `cultivar` field in the phenotype table.
+
+```sh
+python -m drp run-gwas --input output/cultivar_drps/all.csv --trait PC1 --vcf data/lettuce_genotypes/genotypes/lettuce_drp_qc_141.vcf.gz --out-dir output/custom_gwas_pc1
+```
 
 ## 6. Train a model with the study objectives
 
