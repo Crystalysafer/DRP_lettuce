@@ -7,17 +7,16 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-import numpy as np
-import pandas as pd
-
-
 ROOT = Path(__file__).resolve().parents[1]
 PCS = [f"PC{i}" for i in range(1, 11)]
 TIPS = ["area", "perimeter", "solidity", "circularity", "mean_green", "rg_ratio"]
 
 
-def main():
-    artifacts = json.loads((ROOT / "models/artifacts.json").read_text(encoding="utf-8"))
+def verify(_args=None):
+    import numpy as np
+    import pandas as pd
+
+    artifacts = json.loads((ROOT / "models/model_artifacts.json").read_text(encoding="utf-8"))
     for name, info in artifacts["files"].items():
         model_file = ROOT / "models" / name
         digest = sha256()
@@ -27,10 +26,10 @@ def main():
         if digest.hexdigest() != info["sha256"]:
             raise ValueError(f"Checksum mismatch: {name}. Run git lfs pull to retrieve the packaged weights.")
 
-    expected = pd.read_csv(ROOT / "examples/expected.csv").set_index("sample_id")
-    shared = ["--manifest", "examples/manifest.csv", "--image-root", "examples"]
+    expected = pd.read_csv(ROOT / "examples/expected_phenotypes.csv").set_index("sample_id")
+    shared = ["--manifest", "examples/image_manifest.csv", "--image-root", "examples"]
     with TemporaryDirectory() as temporary:
-        for command, metrics, tolerance in (("predict", PCS, 2e-3), ("tips", TIPS, 1e-6)):
+        for command, metrics, tolerance in (("extract-drps", PCS, 2e-3), ("extract-tips", TIPS, 1e-6)):
             output = Path(temporary) / f"{command}.csv"
             subprocess.run([sys.executable, "-m", "drp", command, *shared, "--out", str(output)],
                            cwd=ROOT, check=True)
@@ -43,4 +42,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    verify()

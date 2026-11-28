@@ -118,7 +118,7 @@ class Images:
 
 
 def add_train_command(commands, positive_int):
-    parser = commands.add_parser("train", help="Train a Swin-T classifier with the study objectives")
+    parser = commands.add_parser("train-model", aliases=["train"], help="Train a Swin-T model with the study objectives")
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--image-root", required=True, type=Path)
     parser.add_argument("--out-dir", required=True, type=Path)

@@ -67,7 +67,7 @@ def run_gwas(args):
 
 
 def add_gwas_command(commands):
-    parser = commands.add_parser("gwas", help="Run GEMMA on supplied QC PLINK genotypes")
+    parser = commands.add_parser("run-gwas", aliases=["gwas"], help="Run GEMMA on supplied QC PLINK genotypes")
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--trait", required=True)
     parser.add_argument("--bfile", required=True, type=Path)

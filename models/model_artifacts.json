@@ -7,15 +7,15 @@
   "date_loss_weight": 0.5,
   "orthogonality_loss_weight": 0.001,
   "files": {
-    "lettuce_swin_t_mtl.safetensors": {
+    "lettuce_drp_swin_t.safetensors": {
       "bytes": 112668512,
       "sha256": "0a52463769d6045e4a0bd53f6fae4292ed4fab0d201a4d90c792c72208c5f664"
     },
-    "study_pca.npz": {
+    "drp_pca_projection.npz": {
       "bytes": 22014,
       "sha256": "fb940ba18d38de92ff3c855951b2366de312d11f6cd98a67d4c345d2b437e7e8"
     },
-    "cultivars.csv": {
+    "cultivar_classes.csv": {
       "bytes": 2075,
       "sha256": "1427f6984ec9c4e736a82ad22deafe828c29f85cdf2ed03cc091281d4c831766"
     }

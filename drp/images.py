@@ -100,11 +100,15 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def manifest_rows(path, image_root):
+def manifest_rows(path, image_root, *, split=None):
     root = image_root.resolve()
     rows = read_csv(path)
     if not rows or not set(KEY + ("image_path",)).issubset(rows[0]):
         raise ValueError("Manifest requires cultivar, plant_id, date, and image_path columns")
+    if split:
+        rows = [row for row in rows if row.get("split") == split]
+        if not rows:
+            raise ValueError(f"Manifest contains no rows for split {split}")
     seen = set()
     for row in rows:
         key = tuple(row[field] for field in KEY)
