@@ -1,6 +1,6 @@
 # Deep representation-based phenotypes in lettuce
 
-This repository provides the trained multitask Swin-T model, the image phenotype workflow, and the image-level phenotypes used in the lettuce study. The [Lettuce DRP Images dataset](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce_images) hosts the segmented images and split metadata.
+This repository provides the trained multitask Swin-T model, the image phenotype workflow, and the image-level phenotypes used in the lettuce study. The [Lettuce DRP Image and Genotype Dataset](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce) hosts the segmented images, split metadata, and quality-controlled genotype panel.
 
 ## 1. Test the released model
 
@@ -42,7 +42,7 @@ The image collection contains 14,994 accepted segmented PNGs from D19 to D44. Fi
 
 ```sh
 python -m pip install huggingface_hub
-hf download Crystalysafer/DRP_lettuce_images --repo-type dataset --include "images/**" --include "sample_manifest.csv" --local-dir data/lettuce_images
+hf download Crystalysafer/DRP_lettuce --repo-type dataset --include "images/**" --include "sample_manifest.csv" --local-dir data/lettuce_images
 python -m drp extract-drps --manifest study/image_manifest.csv --image-root data/lettuce_images/images --split test --out output/test_drps.csv
 python -m drp evaluate-model --input output/test_drps.csv --out output/test_classification_metrics.json
 ```
@@ -68,10 +68,10 @@ Each command expects a new output file or directory.
 
 ## 5. Reproduce the study GWAS
 
-Use a Linux environment, including WSL, with GEMMA 0.98.4 and PLINK 1.9 on the command path. Download the [genotype files](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce_images/tree/main/genotypes) with the Hugging Face CLI from step 3. The genotype download contains the QC VCF, its CSI index, the cultivar map, and the study allele order.
+Use a Linux environment, including WSL, with GEMMA 0.98.4 and PLINK 1.9 on the command path. Download the [genotype files](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce/tree/main/genotypes) with the Hugging Face CLI from step 3. The genotype download contains the QC VCF, its CSI index, the cultivar map, and the study allele order.
 
 ```sh
-hf download Crystalysafer/DRP_lettuce_images --repo-type dataset --include "genotypes/*" --local-dir data/lettuce_genotypes
+hf download Crystalysafer/DRP_lettuce --repo-type dataset --include "genotypes/*" --local-dir data/lettuce_genotypes
 python -m drp run-study-gwas --out-dir output/study_gwas --workers 4
 ```
 
