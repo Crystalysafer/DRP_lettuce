@@ -2,6 +2,8 @@
 
 This repository provides the trained multitask Swin-T model, the image phenotype workflow, and the image-level phenotypes used in the lettuce study. The [Lettuce DRP Image and Genotype Dataset](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce) hosts the segmented images, split metadata, and quality-controlled genotype panel.
 
+The dataset DOI is [10.57967/hf/11987](https://doi.org/10.57967/hf/11987).
+
 ## 1. Test the released model
 
 Use Python 3.10 and Git LFS. Install Git LFS before cloning to retrieve the trained weights.
