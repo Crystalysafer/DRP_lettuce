@@ -153,7 +153,12 @@ def run_study_gwas(args):
 
 def add_study_gwas_command(commands, positive_int):
     parser = commands.add_parser("run-study-gwas", help="Run all study DRP, Area, and Solidity GWAS")
-    parser.add_argument("--genotype-dir", type=Path, default=Path("data/lettuce_genotypes/genotypes"))
+    genotype_root = Path("data/lettuce_genotypes")
+    default_genotypes = genotype_root / "Data S2"
+    legacy_genotypes = genotype_root / "genotypes"
+    if not default_genotypes.is_dir() and legacy_genotypes.is_dir():
+        default_genotypes = legacy_genotypes
+    parser.add_argument("--genotype-dir", type=Path, default=default_genotypes)
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--workers", type=positive_int, default=4)
     parser.add_argument("--prepare-only", action="store_true", help="Write and verify inputs without association tests")
