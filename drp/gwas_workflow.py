@@ -1,6 +1,7 @@
 """Reproduce the image-derived GWAS used in the lettuce study revision."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 import gzip
 import hashlib
 import json
@@ -20,13 +21,17 @@ ALLELES = "study_allele_order.tsv.gz"
 COHORTS = ("full141", "last136")
 
 
-def checksum(path):
+def checksum(path, *, normalize_newlines=False):
     if not path.is_file():
         raise ValueError(f"Missing study genotype file: {path}")
     digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(4 * 1024 * 1024), b""):
-            digest.update(block)
+        if normalize_newlines:
+            for line in handle:
+                digest.update(line.removesuffix(b"\r\n") + b"\n" if line.endswith(b"\r\n") else line)
+        else:
+            for block in iter(lambda: handle.read(4 * 1024 * 1024), b""):
+                digest.update(block)
     return digest.hexdigest()
 
 
@@ -49,35 +54,42 @@ def read_study_panel(source):
     return manifest, {"full141": names, "last136": d44}
 
 
-def prepare_genotypes(source, work, manifest, names, plink):
-    paths = {cohort: work / cohort / "input" for cohort in COHORTS}
+def prepare_genotypes(source, work, manifest, names, plink, *, include_d44=True):
+    cohorts = COHORTS if include_d44 else COHORTS[:1]
+    paths = {cohort: work / cohort / "input" for cohort in cohorts}
     for prefix in paths.values():
         prefix.parent.mkdir(parents=True, exist_ok=False)
     with TemporaryDirectory(dir=work) as temporary:
-        order_files = [Path(temporary) / f"{cohort}.tsv" for cohort in COHORTS]
-        with (gzip.open(source / ALLELES, "rb") as packed,
-              order_files[0].open("wb") as full, order_files[1].open("wb") as d44):
+        order_files = [Path(temporary) / f"{cohort}.tsv" for cohort in cohorts]
+        with ExitStack() as files:
+            packed = files.enter_context(gzip.open(source / ALLELES, "rb"))
+            full = files.enter_context(order_files[0].open("wb"))
+            d44 = files.enter_context(order_files[1].open("wb")) if include_d44 else None
             count = 0
             for line in packed:
                 variant, a2_full, a2_d44 = line.split()
                 full.write(variant + b"\t" + a2_full + b"\n")
-                d44.write(variant + b"\t" + a2_d44 + b"\n")
+                if d44 is not None:
+                    d44.write(variant + b"\t" + a2_d44 + b"\n")
                 count += 1
         if count != manifest["snps"]:
             raise ValueError("The allele-order table differs from the study SNP count")
         whole = paths["full141"]
         convert_vcf(source / VCF, whole, plink, allele_order=order_files[0],
                     log=whole.parent / "plink.stdout.log")
-        selected_ids = set(names["last136"])
-        selected = [(fid, iid) for fid, iid in fam_rows(whole) if iid in selected_ids]
-        endpoint = paths["last136"]
-        subset_plink_panel(whole, selected, endpoint, plink, allele_order=order_files[1],
-                           log=endpoint.parent / "plink.stdout.log")
+        if include_d44:
+            selected_ids = set(names["last136"])
+            selected = [(fid, iid) for fid, iid in fam_rows(whole) if iid in selected_ids]
+            endpoint = paths["last136"]
+            subset_plink_panel(whole, selected, endpoint, plink, allele_order=order_files[1],
+                               log=endpoint.parent / "plink.stdout.log")
     for cohort, prefix in paths.items():
         if [iid for _, iid in fam_rows(prefix)] != names[cohort]:
             raise ValueError(f"The PLINK sample order differs from the study order for {cohort}")
         for extension, expected in manifest["panels"][cohort].items():
-            if checksum(prefix.with_suffix(f".{extension}")) != expected:
+            # PLINK writes CRLF on Windows and LF on Linux for the same BIM records.
+            path = prefix.with_suffix(f".{extension}")
+            if checksum(path, normalize_newlines=extension == "bim") != expected:
                 raise ValueError(f"Prepared {cohort} .{extension} differs from the archived study panel")
         print(f"Verified {cohort} genotype files for {len(names[cohort])} cultivars.", flush=True)
     return paths
@@ -151,14 +163,18 @@ def run_study_gwas(args):
     write_csv(output / "summary.csv", summary)
 
 
-def add_study_gwas_command(commands, positive_int):
-    parser = commands.add_parser("run-study-gwas", help="Run all study DRP, Area, and Solidity GWAS")
+def add_genotype_dir_argument(parser):
     genotype_root = Path("data/lettuce_genotypes")
     default_genotypes = genotype_root / "Data S2"
     legacy_genotypes = genotype_root / "genotypes"
     if not default_genotypes.is_dir() and legacy_genotypes.is_dir():
         default_genotypes = legacy_genotypes
     parser.add_argument("--genotype-dir", type=Path, default=default_genotypes)
+
+
+def add_study_gwas_command(commands, positive_int):
+    parser = commands.add_parser("run-study-gwas", help="Run all study DRP, Area, and Solidity GWAS")
+    add_genotype_dir_argument(parser)
     parser.add_argument("--out-dir", required=True, type=Path)
     parser.add_argument("--workers", type=positive_int, default=4)
     parser.add_argument("--prepare-only", action="store_true", help="Write and verify inputs without association tests")

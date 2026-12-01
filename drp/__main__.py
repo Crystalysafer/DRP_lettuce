@@ -138,6 +138,7 @@ def positive_int(value):
 
 
 def main():
+    from .gblup import add_gblup_command
     from .gwas import add_gwas_command
     from .gwas_workflow import add_study_gwas_command
     from .train import add_train_command
@@ -173,6 +174,7 @@ def main():
     reduction.set_defaults(function=aggregate_phenotypes)
     add_gwas_command(commands)
     add_study_gwas_command(commands, positive_int)
+    add_gblup_command(commands)
     add_train_command(commands, positive_int)
     args = parser.parse_args()
     try:

@@ -101,3 +101,18 @@ To extract DRPs from a newly trained model, select the training split and fit a 
 python -m drp extract-drps --manifest study/image_manifest.csv --image-root "data/lettuce_images/Data S1/images" --split train --weights runs/swin_t/best.safetensors --classes runs/swin_t/cultivars.csv --fit-pca runs/swin_t/pca.npz --out output/fitted_train_drps.csv
 python -m drp extract-drps --manifest study/image_manifest.csv --image-root "data/lettuce_images/Data S1/images" --split test --weights runs/swin_t/best.safetensors --classes runs/swin_t/cultivars.csv --pca runs/swin_t/pca.npz --out output/fitted_test_drps.csv
 ```
+
+## 7. Reproduce the study genomic prediction
+
+GBLUP uses the archived DRP and TIP tables and the 141-cultivar QC panel in Data S2. Download Data S2 using the command in step 5. PLINK 1.9 is used to reconstruct the verified genotype panel.
+
+```sh
+python -m drp run-study-gblup --self-check
+python -m drp run-study-gblup --out-dir output/study_gblup
+```
+
+Use `--plink` for a PLINK executable outside the command path or `--genotype-dir` for a different local copy of Data S2. The output directory must be new. To limit BLAS threading on a multicore machine, set `OPENBLAS_NUM_THREADS` to 4 before launching Python.
+
+The [fixed fold assignments](study/gblup_fold_assignments.csv) give the held-out fold for each cultivar in each of 20 repeats of five-fold cross-validation. All 16 phenotypes use the same cultivar-level folds. Allele means, polymorphic marker selection, mean imputation and REML fitting use the training cultivars within each fold. The workflow uses the QC panel without GWAS-based marker selection. The image encoder and study PCA stay fixed.
+
+The output includes out-of-fold predictions, per-repeat metrics, and `summary.csv`. Compare the summary with the [reported results](study/gblup_summary.csv). The interquartile ranges describe variability across fold splits. The prediction estimate applies to predefined phenotypes in this cultivar panel.
