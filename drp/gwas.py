@@ -72,13 +72,13 @@ def calculate_kinship(prefix, output, gemma, *, log=None):
     return kinship
 
 
-def run_association(prefix, kinship, aligned, output, gemma, *, log=None):
+def run_association(prefix, kinship, aligned, output, gemma, *, log=None, suggestive_log10=None):
     run_tool([gemma, "-bfile", str(prefix), "-k", str(kinship), "-lmm", "4", "-p", str(aligned),
               "-outdir", str(output), "-o", "association"], log)
-    return summarize_association(output)
+    return summarize_association(output, suggestive_log10=suggestive_log10)
 
 
-def summarize_association(output):
+def summarize_association(output, *, suggestive_log10=None):
     import pandas as pd
 
     association = output / "association.assoc.txt"
@@ -88,16 +88,19 @@ def summarize_association(output):
         association, sep="\t", usecols=["p_wald"], chunksize=250_000))
     if tests < 1:
         raise ValueError("GEMMA did not return any Wald tests")
-    suggestive, bonferroni = 1 / tests, 0.05 / tests
+    suggestive = 1 / tests if suggestive_log10 is None else 10 ** -suggestive_log10
+    suggestive_label = ("p < 1/M" if suggestive_log10 is None
+                        else f"-log10(p) > {suggestive_log10:g}")
+    bonferroni = 0.05 / tests
     n_suggestive, n_bonferroni = 0, 0
     with (output / "suggestive_hits.csv").open("w", encoding="utf-8", newline="") as handle:
         for index, chunk in enumerate(pd.read_csv(association, sep="\t", chunksize=250_000)):
             hits = chunk.loc[chunk.p_wald.lt(suggestive)]
             hits.to_csv(handle, index=False, header=(index == 0))
             n_suggestive += len(hits)
-            n_bonferroni += int(hits.p_wald.lt(bonferroni).sum())
+            n_bonferroni += int(chunk.p_wald.lt(bonferroni).sum())
     (output / "thresholds.txt").write_text(
-        f"# Tested SNPs\n{tests}\n# Suggestive p < 1/M\n{suggestive:.12g}\n"
+        f"# Tested SNPs\n{tests}\n# Suggestive {suggestive_label}\n{suggestive:.12g}\n"
         f"# Bonferroni p < 0.05/M\n{bonferroni:.12g}\n", encoding="utf-8")
     return {"n_tested_snps": tests, "suggestive_p": suggestive, "bonferroni_p": bonferroni,
             "n_suggestive": n_suggestive, "n_bonferroni": n_bonferroni}

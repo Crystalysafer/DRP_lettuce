@@ -1,8 +1,6 @@
 # Deep representation-based phenotypes in lettuce
 
-This repository provides the trained multitask Swin-T model, the image phenotype workflow, and the image-level phenotypes used in the lettuce study. The [Lettuce DRP Image and Genotype Dataset](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce) hosts the segmented images, split metadata, and quality-controlled genotype panel.
-
-The dataset DOI is [10.57967/hf/11987](https://doi.org/10.57967/hf/11987).
+This repository provides the trained multitask Swin-T model, the image phenotype workflow, and the image-level phenotypes used in the lettuce study. The [Lettuce DRP Image and Genotype Dataset](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce/tree/7cb79838ec1e71d2f3fad9b263632516c39d7dfd) hosts the segmented images, split metadata, and quality-controlled genotype panel.
 
 ## 1. Test the released model
 
@@ -40,11 +38,11 @@ The model exports PC1–PC10 from its 256-dimensional cultivar projection using 
 
 ## 3. Download the study images and evaluate the held-out test split
 
-[Data S1](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce/tree/main/Data%20S1) contains 14,994 accepted segmented PNGs from D19 to D44. Filenames use stage labels, such as `BDWY_10_D19.png`. The plant-level split contains 11,217 training, 1,249 validation, and 2,528 test images. All images of a plant belong to the same split. The open dataset and the manifest in this repository use the same sample IDs and image paths.
+[Data S1](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce/tree/7cb79838ec1e71d2f3fad9b263632516c39d7dfd/Data%20S1) contains 14,994 accepted segmented PNGs from D19 to D44. Filenames use stage labels, such as `BDWY_10_D19.png`. The plant-level split contains 11,217 training, 1,249 validation, and 2,528 test images. All images of a plant belong to the same split. The open dataset and the manifest in this repository use the same sample IDs and image paths.
 
 ```sh
 python -m pip install huggingface_hub
-hf download Crystalysafer/DRP_lettuce --repo-type dataset --include "Data S1/**" --local-dir data/lettuce_images
+hf download Crystalysafer/DRP_lettuce --repo-type dataset --revision 7cb79838ec1e71d2f3fad9b263632516c39d7dfd --include "Data S1/**" --local-dir data/lettuce_images
 python -m drp extract-drps --manifest study/image_manifest.csv --image-root "data/lettuce_images/Data S1/images" --split test --out output/test_drps.csv
 python -m drp evaluate-model --input output/test_drps.csv --out output/test_classification_metrics.json
 ```
@@ -70,16 +68,16 @@ Each command expects a new output file or directory.
 
 ## 5. Reproduce the study GWAS
 
-Use a Linux environment, including WSL, with GEMMA 0.98.4 and PLINK 1.9 on the command path. Download the [genotype files in Data S2](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce/tree/main/Data%20S2) with the Hugging Face CLI from step 3. The genotype download contains the QC VCF, its CSI index, the cultivar map, and the study allele order.
+Use a Linux environment, including WSL, with GEMMA 0.98.4 and PLINK 1.9 on the command path. Download the [genotype files in Data S2](https://huggingface.co/datasets/Crystalysafer/DRP_lettuce/tree/7cb79838ec1e71d2f3fad9b263632516c39d7dfd/Data%20S2) with the Hugging Face CLI from step 3. The genotype download contains the QC VCF, its CSI index, the cultivar map, and the study allele order.
 
 ```sh
-hf download Crystalysafer/DRP_lettuce --repo-type dataset --include "Data S2/**" --local-dir data/lettuce_genotypes
+hf download Crystalysafer/DRP_lettuce --repo-type dataset --revision 7cb79838ec1e71d2f3fad9b263632516c39d7dfd --include "Data S2/**" --local-dir data/lettuce_genotypes
 python -m drp run-study-gwas --out-dir output/study_gwas --workers 4
 ```
 
 The workflow verifies the downloaded files, converts the VCF to PLINK, and reproduces the archived genotype files for the 141-cultivar and D44 136-cultivar cohorts. The VCF already contains the study's 2,596,735 QC SNPs. The workflow joins the archived DRP and TIP tables to the genotype IIDs, calculates both centered relatedness matrices with GEMMA, and tests the ten pooled DRPs and stage-specific PC1, Area, and Solidity at all six dates. This produces 28 association tables. GEMMA applies its own marker eligibility rules during matrix construction and testing.
 
-`output/study_gwas/summary.csv` reports the number of cultivars and Wald tests for each job, along with the suggestive and Bonferroni thresholds and hit counts. Each association directory contains the aligned phenotypes, accession order, full GEMMA results, suggestive hits, and log. The full run writes several GB. Use `--prepare-only` with a fresh output directory to verify inputs and build both matrices before launching association tests. Use `--genotype-dir` to point to a different download location and `--gemma` or `--plink` for executables outside the command path.
+`output/study_gwas/summary.csv` reports the number of cultivars and Wald tests for each job, along with threshold values and hit counts. The study workflow uses the same suggestive cutoff, −log₁₀(p) > 6.41, for every pooled and stage-specific scan. The scan-specific Bonferroni cutoff is reported separately. Each association directory contains the aligned phenotypes, accession order, full GEMMA results, suggestive hits, and log. The full run writes several GB. Use `--prepare-only` with a fresh output directory to verify inputs and build both matrices before launching association tests. Use `--genotype-dir` to point to a different download location and `--gemma` or `--plink` for executables outside the command path.
 
 To run a single custom GWAS, provide a cultivar-level phenotype table and a QC VCF or PLINK binary panel. The sample IDs must match the `cultivar` field in the phenotype table.
 

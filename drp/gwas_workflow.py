@@ -19,6 +19,7 @@ VCF = "lettuce_drp_qc_141.vcf.gz"
 SAMPLES = "sample_mapping.csv"
 ALLELES = "study_allele_order.tsv.gz"
 COHORTS = ("full141", "last136")
+STUDY_SUGGESTIVE_LOG10 = 6.41
 
 
 def checksum(path, *, normalize_newlines=False):
@@ -154,7 +155,8 @@ def run_study_gwas(args):
         cohort = job["cohort"]
         print(f"Running {job['job']} ({job['n_cultivars']} cultivars).", flush=True)
         stats = run_association(prefixes[cohort], kinships[cohort], directory / "phenotypes.txt",
-                                directory, args.gemma, log=directory / "gemma.stdout.log")
+                                directory, args.gemma, log=directory / "gemma.stdout.log",
+                                suggestive_log10=STUDY_SUGGESTIVE_LOG10)
         print(f"Finished {job['job']} with {stats['n_tested_snps']:,} Wald tests.", flush=True)
         return {**job, **stats}
 
